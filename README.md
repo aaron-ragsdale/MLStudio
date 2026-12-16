@@ -11,10 +11,10 @@ ML Studio is an open-source machine learning workspace within the OpenSportsSens
 The initial release establishes a responsive, light-blue dashboard and local-first project workspace.
 
 - Create and reopen projects.
-- Import CSV files and JSON arrays of records (up to 2 MB per file).
-- Preview dataset rows and columns.
+- Choose numerical/tabular, text, video, audio, or image data. Import multiple files using a file picker or drag and drop. Tabular files support CSV, TSV and JSON record arrays (10 MB preview limit).
+- Preview tables with inferred numerical columns, text, images, and browser-supported audio/video. Filter, download and remove datasets.
 - Search project, dataset and workspace lists.
-- Save projects and datasets locally in browser storage.
+- Save projects and dataset metadata locally; imported files are stored in IndexedDB.
 
 Model training, experiment evaluation and deployment are not yet implemented.
 
@@ -65,7 +65,7 @@ Open http://localhost:8000 in a modern browser. No build step is required for th
 
 ## Privacy and data ownership
 
-The current prototype processes imported files in the browser and stores data in localStorage. It does not upload datasets to an external service. Browser storage has size limits and may be cleared; keep copies of original datasets. More robust storage and project export are planned.
+The current prototype processes imported files in the browser, stores file blobs in IndexedDB, and stores project and dataset metadata in localStorage. Older tabular imports remain readable. It does not upload datasets to an external service. Browser storage has size limits and may be cleared; keep copies of original datasets. Storage quotas and media codec support vary by browser. Project export is planned.
 
 ## Educational vision
 
