@@ -16,7 +16,15 @@ The initial release establishes a responsive, light-blue dashboard and local-fir
 - Search project, dataset and workspace lists.
 - Save projects and dataset metadata locally; imported files are stored in IndexedDB.
 
-Model training, experiment evaluation and deployment are not yet implemented.
+In-browser model training, experiment tracking and deployment are not yet implemented. Exported Python notebooks provide a CPU training and evaluation baseline.
+
+## Numerical Data Studio and portable notebooks
+
+Open a tabular dataset to inspect column statistics, missing values, histograms and a Pearson correlation matrix (first 12 numerical columns). Select input features, a target, regression or classification, missing-value treatment, optional standardization, random or row-order splits, and a random seed. Save a preparation recipe without modifying the original dataset.
+
+Export the recipe as JSON or download a self-contained Jupyter notebook (.ipynb) for Google Colab or Kaggle. The notebook embeds the selected dataset and recipe, splits data into training, validation and test partitions, fits preprocessing on training data, trains a CPU random forest baseline, reports evaluation metrics and saves a joblib model. It also contains an optional CUDA availability check. GPU training, automatic cloud synchronization, and checkpoint resumption are not implemented.
+
+Import the notebook manually into Colab or Kaggle. Cloud compute availability and limits depend on the provider and account. The exported notebook contains the full dataset: keep it private and upload only data you are authorized to share. No files are uploaded automatically.
 
 ## Planned workspaces
 
@@ -36,9 +44,12 @@ Model training, experiment evaluation and deployment are not yet implemented.
 
 - [x] Dashboard and workspace navigation
 - [x] Basic project management and dataset imports
-- [ ] Data profiling, visualization, preprocessing and feature selection
+- [x] Initial data profiling, histograms, correlations and preparation recipes
+- [x] Portable Colab/Kaggle notebook export
+- [ ] Advanced preprocessing and browser-side transformations
 - [ ] Browser-based regression and classification
-- [ ] Reproducible training, validation and test splits
+- [x] Reproducible split configuration and execution in exported notebooks
+- [ ] Browser-side dataset splitting and training
 - [ ] Time-series annotation and sensor model development
 - [ ] Computer vision pipelines and model fine-tuning
 - [ ] Local Python training engine and optional GPU training
