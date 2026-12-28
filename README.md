@@ -119,3 +119,16 @@ Early development. Contributions, feedback and example datasets are welcome.
 ## Large datasets
 
 The fixed 10 MB tabular import cap has been removed. Files are stored in IndexedDB subject to browser quotas. CSV/TSV files above 10 MB receive a bounded prefix preview (up to 2 MiB and 5,000 records); statistics and inferred types are preview-only. Large JSON and Parquet files can be stored but do not have browser previews. Register external references with explicit column names and numeric column names to configure training on Google Drive (Colab), Kaggle input, or runtime paths. Notebook exports reference the dataset instead of embedding its contents; upload or mount the original file separately. The current Python random forest baseline still loads the data into memory and requires adequate runtime RAM. Batch cancellation stops remaining files, not an in-flight IndexedDB transaction. Full streaming statistics, browser Parquet parsing, automatic remote file discovery, GPU training and checkpoint resumption remain planned.
+
+## Python workspace and cloud training
+
+Open Data, select a tabular file and expand Python workspace. Edit `df` and use `print()` for output. Append templates for cleaning, velocity, FFT or MFCCs. Adapt column names, sampling rates and grouping keys first. The MFCC example expects a table of waveform samples from one mono clip. Each Run all starts fresh. Save script persists the editor locally. Separate cells with `# %%` on its own line.
+
+- For feature processing alone, export Python or a Colab/Kaggle notebook in the editor. The output is mlstudio_processed.csv.
+- For training, run the script, save a new dataset, then select features, target and split settings on that dataset. Export its training notebook. Choose to replay all recorded scripts against the original file or use the processed CSV directly. Keep your original files. Processing history records scripts, input filenames and dates.
+- In Colab, import the notebook and upload the matching data in Files or edit DATA_PATH for Drive. In Kaggle, import the notebook, attach the dataset and edit DATA_PATH. Review every cell before running. Scripts and filenames are included, dataset rows are separate. Use only data approved for the chosen environment.
+- For repeated measures, change the tabular notebook split to keep people or sessions together before drawing research conclusions. Fit normalization and other learned transformations on training rows only. The Motion workflow has its own grouped validation.
+
+Browser execution uses Pyodide 0.27.7 from jsDelivr in a dedicated worker for local CSV, TSV and JSON tables up to 10 MiB. Larger files, external references, legacy row storage and Parquet support code export only. Package support, memory and browser storage are limited. Workers keep the interface responsive but do not isolate untrusted code. Review scripts before execution. Python package versions and custom dependencies can differ across environments.
+
+Run `node test-python.mjs` with Python, NumPy, pandas and scikit-learn installed to smoke-test exported cells locally.
