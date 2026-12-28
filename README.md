@@ -8,6 +8,11 @@ ML Studio is an open-source machine learning workspace within the OpenSportSense
 
 ## Motion training (v0.2)
 
+[Start project 01 · One-finger swipe recognition](https://aaron-ragsdale.github.io/MLStudio/#swipe)
+
+Record three separate sessions in MotionLab using just the right index landmark (pose ID 20), image coordinates and a 600 ms dynamic window. Use six Left, six Right and six Idle examples per session. Vary starting positions and include ordinary movement in Idle. Export and clear each session separately. Import A and B into the guided project, keep B for validation, and freeze the model choice before testing on C in Deploy. Report the number of Idle takes predicted as a swipe alongside macro F1. This is a small within-person pipeline check. Classifier timing excludes camera and landmark extraction.
+
+
 Open Motion → Try synthetic data → Train 3 models. The example uses three simulated people moving a single landmark left, right or holding still. It checks the workflow only.
 
 ### Run a movement study

@@ -39,13 +39,45 @@ const motion = (() => {
       d.takes.some(t=>typeof t?.label!=='string'||!Array.isArray(t.samples)))throw Error('Choose a MotionLab v2 dataset with labeled takes.');
     return {name:f.name,input:d.input,takes:d.takes,participant:String(d.participant??''),session:String(d.session??'')};
   }
+  const projectName='01 · One-finger swipe recognition';
+  const gestures=['Left','Right','Idle'];
+  let guided=false;
+  function startSwipe(){
+    if(files.length || worker){toast('Finish the current run and clear recordings first.');go('Motion');return}
+    guided=true; title=projectName; by='session'; holdout='B';
+    if(!state.projects.some(p=>p.id==='swipe-01')){
+      state.projects.unshift({id:'swipe-01',kind:'Motion',name:projectName});save();
+    }
+    error='';current=null;go('Motion');
+  }
+  function checkSwipe(f){
+    const c=f.input;
+    if(c.mode!=='pose'||c.ids.length!==1||c.ids[0]!==20||c.space!=='image'||c.frames!==18||c.sampleHz!==30)
+      throw Error(f.name+' • Choose Body pose, Right index only, Image normalized and a 600 ms dynamic window.');
+    if(f.takes.some(t=>!gestures.includes(t.label.trim())))throw Error('Use the exact labels Left, Right and Idle. Edit the take labels below.');
+    if(gestures.some(label=>f.takes.filter(t=>t.label.trim()===label).length<6))
+      throw Error(f.name+' • Record at least six examples per class in each session.');
+  }
+  function guide(){
+    return card('<span class="eyebrow">First training project · Solo pilot</span><h2>'+projectName+'</h2>'+
+      '<p>Can one fingertip distinguish intentional swipes from everyday motion when you come back for a new session?</p>'+
+      '<ol><li>Open <a target="_blank" rel="noopener" href="https://aaron-ragsdale.github.io/MotionLab/">MotionLab ↗</a> and enable the camera. Choose Body pose and select only Right index (20).</li>'+
+      '<li>Under Machine Learning Studio choose Selected recording landmarks, Dynamic movement, 600 ms and Image normalized. Keep settings fixed.</li>'+
+      '<li>Enter a class name and press Record example. After the countdown, move your right hand once. Reset between takes. Repeat each class six times.</li></ol>'+
+      table(['Class name','Action','Takes per session'],[
+        ['Left','Swipe toward your own left',6],['Right','Swipe toward your own right',6],['Idle','Two holds, two small adjustments, two vertical reaches',6]])+
+      '<p>Vary starting positions so left and right swipes sometimes end at the same point. Keep your finger visible. Export the dataset, then reset it and step away before each new session.</p>'+
+      '<p class="strip">A · Train &nbsp; / &nbsp; B · Validate &nbsp; / &nbsp; C · Final test<br>Save three separate files. Add A first, then B. Keep C aside for Deploy. Verify the suggested session IDs.</p>'+
+      '<p>Compare macro F1 and look for Idle errors. Export one model before opening C. This tests repeat sessions for one person. Test new people separately.</p>'+
+      button('exit','Leave guided mode'));
+  }
   function setup(){
     const groups=[...new Set(files.map(f=>f[by].trim()).filter(Boolean))].sort();
     if(!groups.includes(holdout))holdout=groups.at(-1)||'';
-    let html=card('<span class="eyebrow">01 · Recordings</span><h2>Bring labeled movements</h2>'+
-      '<p>Export one dataset per person and session from <a href="https://github.com/aaron-ragsdale/MotionLab">MotionLab</a>. Keep capture settings identical. Use pseudonyms and unique session IDs.</p>'+
+    let html=(guided?guide():files.length?'':card(button('swipe','Start project 01 · Swipe recognition',true)))+card('<span class="eyebrow">01 · Recordings</span><h2>Bring labeled movements</h2>'+
+      '<p>Export one dataset per person and session from <a target="_blank" rel="noopener" href="https://aaron-ragsdale.github.io/MotionLab/">MotionLab</a>. Keep capture settings identical. Use pseudonyms and unique session IDs.</p>'+
       '<div class="tools"><label>Add MotionLab v2 JSON<input type="file" multiple accept=".json" id="recordings"></label>'+
-      (files.length?button('clear','Clear recordings'):button('demo','Try synthetic data'))+'</div>'+
+      (files.length?button('clear','Clear recordings'):guided?'':button('demo','Try synthetic data'))+'</div>'+
       '<p class="muted">Processing stays in this browser. Download edits to keep a copy of each labeled dataset.</p>'+
       (files.length?table(['File','Participant','Session','Takes','Actions'],files.map((f,i)=>[
         esc(f.name),input(i+'-participant',f.participant,'Participant ID'),input(i+'-session',f.session,'Session ID'),f.takes.length,
@@ -125,6 +157,14 @@ const motion = (() => {
       if(el.id==='recordings'){
         const batch=await Promise.all(Array.from(el.files,readFile));
         if(files.some(f=>f.synthetic))throw Error('Clear the synthetic sample before importing recordings.');
+        if(guided){
+          if(files.length+batch.length>2)throw Error('Use only A and B here. Save C for Deploy.');
+          batch.forEach((f,i)=>{
+            f.participant||='P01';
+            f.session||=files.length ? (files[0].session==='A'?'B':'A') : ['A','B'][i];
+          });
+          holdout='B';
+        }
         files.push(...batch);refresh();
       } else if(el.id==='groupBy'){by=el.value;holdout='';refresh()}
       else if(el.id==='held'){holdout=el.value;refresh()}
@@ -142,11 +182,21 @@ const motion = (() => {
     const [op,...rest]=action.split('-'),i=rest.join('-');
     error='';
     try{
+      if(op==='swipe')startSwipe();
+      if(op==='exit'){guided=false;title='Gesture comparison';refresh()}
       if(op==='demo'){files=demo();title='Synthetic gestures';by='participant';refresh()}
-      if(op==='clear'){files=[];title='Gesture comparison';refresh()}
+      if(op==='clear'){files=[];title=guided?projectName:'Gesture comparison';refresh()}
       if(op==='remove'){files.splice(+i,1);refresh()}
       if(op==='savefile')download('labeled-'+i,{format:'motionlab-dataset-v2',participant:files[i].participant,session:files[i].session,input:files[i].input,takes:files[i].takes});
-      if(op==='train')start({files,by,holdout});
+      if(op==='train'){
+        if(guided){
+          files.forEach(checkSwipe);
+          if(by!=='session'||holdout!=='B'||!files.some(f=>f.session.trim()==='A')||
+             files.some(f=>!f.participant.trim())||new Set(files.map(f=>f.participant.trim())).size!==1)
+            throw Error('Use the same participant ID, sessions A and B, and validate on session B.');
+        }
+        start({files,by,holdout});
+      }
       if(op==='cancel'){worker?.terminate();worker=null;refresh()}
       if(op==='open'){current=await fileStore('readonly',i);render();window.scrollTo(0,0)}
       if(op==='delete'&&confirm('Delete this local run and its three models?')){
@@ -168,5 +218,5 @@ const motion = (() => {
       }
     }catch(err){fail(err)}
   });
-  return {view,count,summary,restore};
+  return {view,count,summary,restore,startSwipe};
 })();

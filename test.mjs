@@ -53,3 +53,28 @@ assert.equal(metrics([[1,1],[0,2]]).accuracy,.75);
 assert.equal(metrics([[1,1],[0,2]]).macroF1,(2/3+4/5)/2);
 if(process.argv[2])writeFileSync(process.argv[2],JSON.stringify(result));
 console.log('Motion smoke, grouping, metrics, static and dynamic round trips passed');
+
+// Exercise the guided project from file import through a fresh test session.
+const pilot=vm.createContext({document,console,Blob,crypto,navigator:{},setTimeout,clearTimeout,
+  localStorage:{getItem:()=>null,setItem(){}},Worker:ctx.Worker});
+vm.runInContext(main,pilot);
+vm.runInContext(read('motion.js'),pilot);
+vm.runInContext('motion.startSwipe()',pilot);
+assert.match(elements['#main'].innerHTML,/Solo pilot/);
+function recording(n){
+  return {format:'motionlab-dataset-v2',input:{...request.files[0].input,ids:[20],frames:18},
+    takes:Array.from({length:18},(_,i)=>({label:['Left','Right','Idle'][i%3],
+      samples:Array.from({length:18},(_,j)=>({t:1000*j/30,points:{20:{image:{
+        raw:[.5+(i%3===2?0:i%3?1:-1)*(j-8)*.02+n*.003,.4+i*.001,0]}}}}))}))};
+}
+const uploads=[1,2].map(n=>({name:n+'.json',text:async()=>JSON.stringify(recording(n))}));
+await listeners.change.at(-1)({target:{id:'recordings',files:uploads}});
+await listeners.click.at(-1)({target:{closest:()=>({dataset:{motion:'train'}})}});
+assert.equal(request.holdout,'B');
+const pilotRun=run(request);
+assert.equal(pilotRun.models[1].neighbors.length,18);
+for(const model of pilotRun.models){
+  self.onmessage({data:{model,file:recording(3)}});
+  assert.equal(output.scores.predictions.length,18);
+}
+console.log('Guided project A/B training and C replay passed');
