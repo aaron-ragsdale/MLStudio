@@ -2,13 +2,30 @@
 
 **Explore data. Build models. Understand performance.**
 
-ML Studio is an open-source machine learning workspace within the OpenSportsSense ecosystem. It is designed to help students, researchers, coaches, athletes and developers collect, prepare, explore and eventually train, evaluate and deploy machine learning models using sports data and beyond.
+ML Studio is an open-source machine learning workspace within the OpenSportSense ecosystem. It is designed to help students, researchers, coaches, athletes and developers collect, prepare, explore and train, evaluate and deploy machine learning models using sports data and beyond.
 
 [Launch ML Studio](https://aaron-ragsdale.github.io/MLStudio/)
 
-## Current release (v0.1)
+## Motion training (v0.2)
 
-The initial release establishes a responsive, light-blue dashboard and local-first project workspace.
+Open Motion → Try synthetic data → Train 3 models. The example uses three simulated people moving a single landmark left, right or holding still. It checks the workflow only.
+
+### Run a movement study
+
+1. Record labeled takes in [MotionLab](https://github.com/aaron-ragsdale/MotionLab). Export a separate motionlab-dataset-v2 JSON per person per session. Use the same detector settings, coordinate space, landmark selection and window length. Include an idle class when false triggers matter.
+2. Reserve fresh people or sessions for final testing. In Motion, add the remaining files, assign pseudonymous participant IDs and globally unique session IDs, review labels and download corrected copies. Use the same participant ID across sessions. The app cannot infer identity or detect every overlapping clip.
+3. Choose a validation person for generalization to new people or a validation session for repeat-session performance. Both partitions need every class. All takes in a group stay together. Exact repeats of the selected landmark data with identical timestamps across partitions are rejected.
+4. Train nearest centroid, KNN (up to five neighbors) and a 31-tree random forest (seed 42) locally in a worker. Static takes contribute every third usable frame, dynamic takes contribute one trailing window sampled at 30 Hz. Missing points use a zero vector and absence flag. Long static takes contribute more training rows. Each validation take counts once by majority vote, with ties resolved by sorted class order. Models stay fitted on the training partition.
+5. Inspect validation errors, macro F1 (mean class F1), model size and classifier timing. Repeat with different groups to check sensitivity. Choosing a model on these scores makes them validation estimates. Use Deploy to evaluate the chosen JSON on an untouched labeled file. Deploy checks input compatibility but cannot verify independent participants. Import the model into MotionLab for live testing. Measure false triggers, missed events and end-to-end latency separately.
+6. Models and Experiments reopen runs stored in IndexedDB, including feature vectors, group IDs and filenames. Keep exports private, especially KNN models containing training examples. Raw recordings and edits in Motion last until reload or removal unless downloaded. Browser storage may be cleared. Training is intended for small datasets that fit in memory (up to 20,000 KNN training rows).
+
+### Reproduce and extend
+
+Download Feature data JSON and baseline.py together. With scikit-learn installed, run `python baseline.py features.json` to fit an independent Python forest using the same rows and holdout. Its tree construction differs from the browser implementation. Evaluation JSON omits feature rows. Both reports and features include the split manifest.
+
+Run `node test.mjs` with Node 24 to exercise the workflow. The dependency-free [classifier runtime](runtime.mjs) is pinned to [MotionLab 37befb5](https://github.com/aaron-ragsdale/MotionLab/blob/37befb5d9d33c31175d6cb098652bd20063e8258/controller-runtime.js). Exports use motionlab-classifier-v2. The OpenSportSense SDK temporal worker uses a different model schema. IMU inputs, temporal neural networks and direct SDK export remain future work.
+
+## Data and projects
 
 - Create and reopen projects.
 - Choose numerical/tabular, text, video, audio, or image data. Import multiple files using a file picker or drag and drop. Tabular files support CSV, TSV and JSON record arrays (bounded prefix previews above 10 MB).
@@ -16,7 +33,7 @@ The initial release establishes a responsive, light-blue dashboard and local-fir
 - Search project, dataset and workspace lists.
 - Save projects and dataset metadata locally; imported files are stored in IndexedDB.
 
-In-browser model training, experiment tracking and deployment are not yet implemented. Exported Python notebooks provide a CPU training and evaluation baseline.
+For tabular projects, exported Python notebooks provide a CPU baseline.
 
 ## Numerical Data Studio and portable notebooks
 
@@ -26,7 +43,7 @@ Export the recipe as JSON or download a lightweight Jupyter notebook (.ipynb) fo
 
 Import the notebook manually into Colab or Kaggle. Cloud compute availability and limits depend on the provider and account. The exported notebook does not contain dataset rows. Upload or mount the original dataset separately, and keep dataset paths and data private. No files are uploaded automatically.
 
-## Planned workspaces
+## Workspace roadmap
 
 | Workspace | Purpose |
 | --- | --- |
@@ -49,7 +66,7 @@ Import the notebook manually into Colab or Kaggle. Cloud compute availability an
 - [ ] Advanced preprocessing and browser-side transformations
 - [ ] Browser-based regression and classification
 - [x] Reproducible split configuration and execution in exported notebooks
-- [ ] Browser-side dataset splitting and training
+- [x] Browser-side group splitting and training for Motion
 - [ ] Time-series annotation and sensor model development
 - [ ] Computer vision pipelines and model fine-tuning
 - [ ] Local Python training engine and optional GPU training
@@ -84,11 +101,11 @@ Sports provide a meaningful context for learning computing, statistics, probabil
 
 Forecasting tools will emphasize reproducible evaluation and statistical literacy, not guaranteed outcomes or profits.
 
-## OpenSportsSense
+## OpenSportSense
 
-ML Studio is part of [OpenSportsSense](https://opensportsense.com/), an ecosystem of accessible hardware and software for measuring, understanding and improving how people play or train.
+ML Studio is part of [OpenSportSense](https://opensportsense.com/), an ecosystem of accessible hardware and software for measuring, understanding and improving how people play or train.
 
-Existing OpenSportsSense applications remain independent while ML Studio develops shared model and data workflows.
+Existing OpenSportSense applications remain independent while ML Studio develops shared model and data workflows.
 
 ## Project status
 
